@@ -1,0 +1,50 @@
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+*.so
+
+# ── Virtual environments ──────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+
+# ── IDE / editor ──────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ── Vault — all user state (never commit; regenerated at runtime) ─────────────
+vault/meta/
+vault/entities/
+vault/concepts/
+vault/memories/
+vault/rules/
+vault/behaviors/
+
+# ── Temp parse test artifacts (user-specific test data) ───────────────────────
+temp_parse_test/
+
+# ── Launcher settings (contains API keys + local Python path) ─────────────────
+.launcher_settings.json
+
+# ── Environment / secrets ─────────────────────────────────────────────────────
+.env
+.env.*
+*.key
+secrets.json
+
+# ── Logs & temp ───────────────────────────────────────────────────────────────
+*.log
+tmp/
+.tmp/

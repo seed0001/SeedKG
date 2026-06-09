@@ -1,0 +1,1 @@
+{"version":"0.0.1","configurations":[{"name":"cognitive-arch","runtimeExecutable":"python","runtimeArgs":["start_web.py"],"port":7860}]}

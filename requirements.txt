@@ -1,0 +1,12 @@
+python-dotenv>=1.0
+networkx>=3.2
+python-frontmatter>=1.1
+anthropic>=0.30
+rich>=13.7
+scikit-learn>=1.4
+numpy>=1.26
+fastapi>=0.110
+uvicorn[standard]>=0.27
+python-multipart>=0.0.9
+openai>=1.30
+edge-tts>=6.1.9

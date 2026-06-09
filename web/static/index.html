@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <title>Cognitive Architecture</title>
+  <link rel="stylesheet" href="/static/style.css?v=6" />
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/cytoscape@3.28.1/dist/cytoscape.min.js"></script>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ============================================================
+       Header
+       ============================================================ -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">&#9898;</div>
+      <span class="logo-text">Cognitive OS</span>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-chip">
+        <strong id="stat-nodes">—</strong> <span class="stat-label">nodes</span>
+      </div>
+      <div class="stat-chip">
+        <strong id="stat-edges">—</strong> <span class="stat-label">edges</span>
+      </div>
+      <div class="engine-badge template" id="engine-badge"
+           onclick="toggleEnginePopover(event)"
+           title="Click to choose prediction engine">Template</div>
+    </div>
+
+    <!-- Gamification HUD -->
+    <div class="gam-hud" id="gam-hud" onclick="toggleGamPanel()" title="Your progress">
+      <span id="gam-icon">⚪</span>
+      <span id="gam-pts">0 pts</span>
+      <span class="gam-level" id="gam-level">Novice</span>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn icon-btn" onclick="reloadVault()" title="Reload">&#8635;</button>
+      <button class="btn icon-btn" onclick="loadNodes()" title="Nodes">&#9635;</button>
+      <button class="btn icon-btn" onclick="runConsolidation()" title="Consolidate">&#9741;</button>
+      <button class="btn icon-btn" onclick="openGraph()" title="Graph">&#9862;</button>
+      <button class="btn icon-btn" id="persona-btn" onclick="openPersonaPanel()" title="Persona">&#127913;</button>
+      <button class="btn icon-btn" id="sysprompt-btn" onclick="openSysPromptPanel()" title="System Prompt">&#9881;</button>
+      <button class="btn icon-btn danger" onclick="openResetModal()" title="Reset">&#10006;</button>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       Mobile bottom nav
+       ============================================================ -->
+  <nav id="mobile-nav">
+    <button class="mobile-nav-btn active" id="nav-chat" onclick="mobileTab('chat')">
+      <span>💬</span><span>Chat</span>
+    </button>
+    <button class="mobile-nav-btn" id="nav-evidence" onclick="mobileTab('evidence')">
+      <span>🔍</span><span>Evidence</span>
+    </button>
+    <button class="mobile-nav-btn" id="nav-nodes" onclick="mobileTab('nodes')">
+      <span>🗂</span><span>Nodes</span>
+    </button>
+  </nav>
+
+  <!-- ============================================================
+       Chat panel
+       ============================================================ -->
+  <section id="chat-panel" class="mobile-view active">
+    <div id="messages">
+      <div class="welcome">
+        <div class="welcome-icon">&#9898;</div>
+        <h2>Transparent Cognitive OS</h2>
+        <p>Teach it anything. Ask it anything. Every answer is fully traceable.</p>
+        <div class="welcome-hints">
+          <div class="hint" data-query="What is Chance?">What is Chance?</div>
+          <div class="hint" data-query="Is Chance a mammal?">Is Chance a mammal?</div>
+          <div class="hint" data-query="Remember that Buddy is a dog">Buddy is a dog</div>
+          <div class="hint" data-query="Who owns Chance?">Who owns Chance?</div>
+          <div class="hint" data-query="summarize what you know">Run: summarize knowledge</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       Resizable divider (desktop only)
+       ============================================================ -->
+  <div id="divider"></div>
+
+  <!-- ============================================================
+       Evidence panel
+       ============================================================ -->
+  <section id="evidence-panel" class="mobile-view">
+
+    <div class="panel-tabs">
+      <div class="panel-tab active" data-tab="tab-evidence">
+        Evidence <span class="tab-count" id="count-notes">0</span>
+      </div>
+      <div class="panel-tab" data-tab="tab-execution">
+        Execution <span class="tab-count" id="count-steps">0</span>
+      </div>
+      <div class="panel-tab" data-tab="tab-traversal">
+        Traversal <span class="tab-count" id="count-traversal">0</span>
+      </div>
+      <div class="panel-tab" data-tab="tab-inference">
+        Inference <span class="tab-count" id="count-inference">0</span>
+      </div>
+      <div class="panel-tab" data-tab="tab-procedures">Procedures</div>
+      <div class="panel-tab" data-tab="tab-nodes">Nodes</div>
+      <div class="panel-tab" data-tab="tab-consolidate">Consolidate</div>
+    </div>
+
+    <div class="tab-content active" id="tab-evidence">
+      <div class="empty-state">
+        <div class="empty-icon">&#9741;</div>
+        <p>Ask a question to see the evidence packet.</p>
+      </div>
+    </div>
+    <div class="tab-content" id="tab-execution">
+      <div class="empty-state">
+        <div class="empty-icon">&#9654;</div>
+        <p>Run a task to see the execution trace here.<br><small style="color:var(--text-dim)">Try: "summarize what you know"</small></p>
+      </div>
+    </div>
+    <div class="tab-content" id="tab-traversal">
+      <div class="empty-state">
+        <div class="empty-icon">&#9862;</div>
+        <p>Graph traversal steps appear here after a query.</p>
+      </div>
+    </div>
+    <div class="tab-content" id="tab-inference">
+      <div class="empty-state">
+        <div class="empty-icon">&#9675;</div>
+        <p>The inference chain shows how knowledge was selected.</p>
+      </div>
+    </div>
+    <div class="tab-content" id="tab-procedures">
+      <div class="empty-state">
+        <div class="empty-icon">&#9654;</div>
+        <p>Loading procedures...</p>
+      </div>
+    </div>
+    <div class="tab-content" id="tab-nodes">
+      <div class="empty-state">
+        <div class="empty-icon">&#9635;</div>
+        <p>Click <strong>Nodes</strong> in the header or tap the Nodes tab.</p>
+      </div>
+    </div>
+    <div class="tab-content" id="tab-consolidate">
+      <div class="empty-state">
+        <div class="empty-icon">&#9883;</div>
+        <p>Click <strong>Consolidate</strong> to run a knowledge maintenance pass.</p>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ============================================================
+       Input bar
+       ============================================================ -->
+  <div id="input-bar">
+    <input
+      id="query-input"
+      type="text"
+      placeholder='Ask or teach...'
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <button id="mic-btn" class="mic-btn" title="Voice input">🎙</button>
+    <button id="tts-toggle" class="tts-btn" title="Toggle voice response" onclick="toggleTTS()">🔊</button>
+    <button id="send-btn">&#9658;</button>
+  </div>
+
+</div><!-- #app -->
+
+<!-- ============================================================
+     Gamification panel
+     ============================================================ -->
+<div id="gam-panel" class="gam-panel">
+  <div class="gam-panel-header">
+    <span>Your Progress</span>
+    <button class="close-btn" onclick="toggleGamPanel()">&#10005;</button>
+  </div>
+  <div class="gam-panel-body">
+    <div class="gam-stat-big">
+      <div id="gp-icon" class="gam-big-icon">⚪</div>
+      <div id="gp-level" class="gam-big-level">Novice</div>
+      <div id="gp-pts" class="gam-big-pts">0 points</div>
+    </div>
+    <div class="gam-progress-wrap">
+      <div class="gam-progress-track"><div id="gam-progress-bar" class="gam-progress-fill" style="width:0%"></div></div>
+      <div class="gam-progress-label"><span id="gp-next-label">50 pts to next level</span></div>
+    </div>
+    <div class="gam-stats-grid">
+      <div class="gam-stat-box">
+        <div class="gam-stat-val" id="gp-taught">0</div>
+        <div class="gam-stat-key">Concepts Taught</div>
+      </div>
+      <div class="gam-stat-box">
+        <div class="gam-stat-val" id="gp-queries">0</div>
+        <div class="gam-stat-key">Queries Made</div>
+      </div>
+      <div class="gam-stat-box">
+        <div class="gam-stat-val" id="gp-corrections">0</div>
+        <div class="gam-stat-key">Corrections</div>
+      </div>
+    </div>
+    <div class="gam-how">
+      <div class="gam-how-title">How to earn points</div>
+      <div class="gam-how-item"><span class="gam-pts-chip">+10</span> Teach a new concept</div>
+      <div class="gam-how-item"><span class="gam-pts-chip">+5</span> Add a relationship</div>
+      <div class="gam-how-item"><span class="gam-pts-chip">+15</span> Make a correction</div>
+      <div class="gam-how-item"><span class="gam-pts-chip">+2</span> Ask a question</div>
+      <div class="gam-how-item"><span class="gam-pts-chip">+1/hop</span> Deep graph traversal</div>
+    </div>
+  </div>
+</div>
+<div id="gam-overlay" class="gam-overlay" onclick="toggleGamPanel()"></div>
+
+<!-- ============================================================
+     Graph modal
+     ============================================================ -->
+<div id="graph-modal">
+  <div class="graph-container">
+    <div class="graph-header">
+      <span class="graph-title">&#9862; Knowledge Graph</span>
+      <div class="graph-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#58a6ff"></div>Entity</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#bc8cff"></div>Concept</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#3fb950"></div>Memory</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f0883e"></div>Rule</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#79c0ff"></div>Behavior</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ffa657"></div>Procedure</div>
+      </div>
+      <button class="close-btn" id="close-graph">&#10005;</button>
+    </div>
+    <div id="cy"></div>
+  </div>
+</div>
+
+<div id="graph-tooltip"></div>
+<div id="toast-container"></div>
+
+<!-- Points earned popup -->
+<div id="pts-popup" class="pts-popup"></div>
+
+<!-- ============================================================
+     Engine picker popover
+     ============================================================ -->
+<div id="engine-popover">
+
+  <div class="popover-section">
+    <div class="popover-title">No API required</div>
+    <div class="engine-option selected" id="opt-template" onclick="selectEngine('template')">
+      <div class="engine-option-icon" style="background:var(--green-subtle)">&#9635;</div>
+      <div class="engine-option-info">
+        <div class="engine-option-name">Template Engine</div>
+        <div class="engine-option-desc">Instant, offline, deterministic</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="popover-section">
+    <div class="popover-title">OpenRouter — 200+ models</div>
+    <div class="engine-option" id="opt-openrouter" onclick="selectEngine('openrouter')">
+      <div class="engine-option-icon" style="background:var(--orange-subtle)">&#9762;</div>
+      <div class="engine-option-info">
+        <div class="engine-option-name">OpenRouter</div>
+        <div class="engine-option-desc">Llama, Mistral, Gemini, GPT-4o &amp; more</div>
+      </div>
+    </div>
+    <div class="model-row" id="or-model-row" style="display:none">
+      <select class="model-select" id="or-model-select"></select>
+    </div>
+    <div class="key-row" id="or-custom-row" style="display:none">
+      <input class="key-input" id="or-custom-model" type="text"
+             placeholder="or paste any model tag  e.g. google/gemini-2.5-pro"
+             autocomplete="off" spellcheck="false" style="font-size:11.5px"/>
+    </div>
+    <div class="key-row" id="or-key-row" style="display:none;flex-wrap:wrap;gap:6px">
+      <div style="display:flex;flex:1;min-width:0;gap:4px;align-items:center">
+        <input class="key-input" id="or-api-key" type="text"
+               placeholder="sk-or-v1-..." autocomplete="off" spellcheck="false"
+               style="flex:1;min-width:0;font-family:var(--mono);font-size:11px"
+               oninput="clearKeyStatus()"/>
+        <button onclick="toggleKeyVisibility()" id="or-key-toggle"
+                style="flex-shrink:0;padding:6px 8px;background:var(--surface-3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-muted);cursor:pointer;font-size:13px">👁</button>
+      </div>
+      <div style="display:flex;gap:6px;width:100%">
+        <button class="apply-btn" style="flex:1" onclick="verifyOpenRouterKey()">Verify</button>
+        <button class="apply-btn" style="flex:1;background:var(--orange)" onclick="applyOpenRouter()">Apply</button>
+      </div>
+      <div id="or-key-status" style="width:100%;font-size:11.5px;padding:2px;display:none"></div>
+    </div>
+  </div>
+
+  <div class="popover-section">
+    <div class="popover-title">Anthropic direct</div>
+    <div class="engine-option" id="opt-claude" onclick="selectEngine('claude')">
+      <div class="engine-option-icon" style="background:var(--purple-subtle)">&#9883;</div>
+      <div class="engine-option-info">
+        <div class="engine-option-name">Claude (Anthropic SDK)</div>
+        <div class="engine-option-desc">Direct Anthropic API</div>
+      </div>
+    </div>
+    <div class="key-row" id="claude-key-row" style="display:none">
+      <input class="key-input" id="claude-api-key" type="password"
+             placeholder="sk-ant-..." autocomplete="off" spellcheck="false"/>
+      <button class="apply-btn" onclick="applyClaude()">Apply</button>
+    </div>
+  </div>
+
+  <div class="popover-section">
+    <div class="popover-title">Local Ollama</div>
+    <div class="engine-option" id="opt-ollama" onclick="selectEngine('ollama')">
+      <div class="engine-option-icon" style="background:var(--blue-subtle)">&#127968;</div>
+      <div class="engine-option-info">
+        <div class="engine-option-name">Ollama</div>
+        <div class="engine-option-desc">Run any model locally — no API key needed</div>
+      </div>
+    </div>
+    <div id="ollama-model-row" style="display:none;flex-direction:column;gap:6px;padding:4px 4px 0">
+      <div style="display:flex;gap:6px;align-items:center">
+        <select class="model-select" id="ollama-model-select" style="flex:1"></select>
+        <button class="apply-btn" style="background:var(--blue-subtle);border-color:rgba(88,166,255,0.35);color:var(--blue);flex-shrink:0" onclick="applyOllama()">Apply</button>
+      </div>
+      <div id="ollama-status" style="font-size:11.5px;color:var(--text-muted);display:none"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============================================================
+     Reset modal
+     ============================================================ -->
+<div id="reset-modal" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);align-items:center;justify-content:center">
+  <div style="background:var(--surface);border:1px solid var(--red);border-radius:var(--radius-lg);padding:28px 32px;max-width:400px;width:90%;box-shadow:var(--shadow);animation:scaleIn .18s ease">
+    <div style="font-size:28px;margin-bottom:12px">&#9888;</div>
+    <h2 style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:8px">Reset knowledge graph?</h2>
+    <p style="font-size:13px;color:var(--text-muted);line-height:1.7;margin-bottom:20px">
+      All vault notes will be <strong style="color:var(--text)">archived to <code>vault/meta/trash/</code></strong> and the in-memory graph will be wiped.<br><br>
+      Nothing is permanently deleted.
+    </p>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn" onclick="closeResetModal()">Cancel</button>
+      <button id="confirm-reset-btn"
+              style="padding:8px 20px;background:var(--red);border:none;border-radius:var(--radius-sm);color:#fff;font-weight:700;font-size:14px;cursor:pointer"
+              onclick="confirmReset()">Archive &amp; Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     Persona panel
+     ============================================================ -->
+<div id="persona-overlay" class="persona-overlay" onclick="closePersonaPanel()"></div>
+<div id="persona-panel" class="persona-panel">
+  <div class="persona-panel-header">
+    <span>&#127913; Persona</span>
+    <button class="close-btn" onclick="closePersonaPanel()">&#10005;</button>
+  </div>
+  <div class="persona-panel-body">
+    <div class="persona-field">
+      <label class="persona-label">Describe the character — this gets sent with every response</label>
+      <textarea id="persona-box" class="persona-textarea" rows="12"
+                placeholder="e.g. You are Doc, a sharp-tongued Southern scholar with dry wit. You speak in measured sentences, get quietly excited about new ideas, and never talk down to people. You use 'well now' occasionally. You never break character to say you're an AI."></textarea>
+    </div>
+    <button class="persona-save-btn" onclick="savePersona()">Save</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     System Prompt panel
+     ============================================================ -->
+<div id="sysprompt-overlay" class="persona-overlay" onclick="closeSysPromptPanel()"></div>
+<div id="sysprompt-panel" class="persona-panel">
+  <div class="persona-panel-header">
+    <span>&#9881; System Prompt</span>
+    <button class="close-btn" onclick="closeSysPromptPanel()">&#10005;</button>
+  </div>
+  <div class="persona-panel-body">
+    <div class="persona-field">
+      <label class="persona-label">This is the system prompt sent to the LLM on every call. Edit it directly. Saving replaces the hardwired default.</label>
+      <textarea id="sysprompt-box" class="persona-textarea" rows="14"
+                placeholder="e.g. Always respond in bullet points. Never use emojis. Keep answers under 3 sentences."></textarea>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="persona-save-btn" style="flex:1" onclick="saveSysPrompt()">Save</button>
+      <button class="persona-save-btn" style="flex:0 0 auto;background:var(--surface-3);border-color:var(--border);color:var(--text-muted)" onclick="clearSysPrompt()">Clear</button>
+    </div>
+    <div id="sysprompt-status" style="margin-top:8px;font-size:12px;color:var(--text-muted);min-height:16px"></div>
+  </div>
+</div>
+
+<script src="/static/app.js?v=8"></script>
+</body>
+</html>
